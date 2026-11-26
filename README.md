@@ -1,12 +1,12 @@
 # Photo Studio: offline photo printing and design
 
-**Live app:** https://kbs7s.github.io/photo-studio-/
+**Live app:** https://kbs7s.github.io/Photo-studio-/
 
 `index.html` is the entire application in one file: HTML, CSS and JavaScript, with no external libraries and no network requests. On GitHub Pages it is also an installable app (PWA) that keeps working with no internet connection.
 
 ## Install on a phone or computer (works offline)
 
-1. Open https://kbs7s.github.io/photo-studio-/ once while online. The app saves itself for offline use automatically.
+1. Open https://kbs7s.github.io/Photo-studio-/ once while online. The app saves itself for offline use automatically.
 2. Install it:
    - **Android (Chrome):** tap **Install app** in the top bar, or menu ⋮ → **Install app / Add to Home screen**.
    - **iPhone / iPad (Safari):** tap Share → **Add to Home Screen**.
