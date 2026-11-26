@@ -1,0 +1,20 @@
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="btn icon ghost hamb" id="hambBtn" aria-label="Menu" data-ic="menu"></button>
+    <div class="brand"><div class="logo" data-ic="image"></div><span class="bt" data-t="Photo Studio">Photo Studio</span></div>
+    <div id="topTitle" class="muted small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    <div class="spacer"></div>
+    <button class="btn sm" id="installBtn" hidden data-ic="download"><span data-t="Install app">Install app</span></button>
+    <button class="btn sm" id="importTop" data-ic="upload"><span data-t="Import">Import</span></button>
+    <button class="btn icon ghost" id="langBtn" title="العربية / English" data-ic="globe"></button>
+    <button class="btn icon ghost" id="themeBtn" title="Theme" data-ic="moon"></button>
+  </header>
+  <nav class="sidebar nav" id="sidebar"></nav>
+  <main id="main"></main>
+  <footer class="statusbar"><span class="grow" id="statusText"></span><span id="statusRight" class="hide-m"></span><span id="netState"></span></footer>
+</div>
+<input type="file" id="fileInput" multiple accept="image/*,.tif,.tiff,.bmp,.webp" hidden>
+<input type="file" id="dirInput" webkitdirectory multiple hidden>
+<input type="file" id="jsonInput" accept=".json,application/json" hidden>
+<div class="toasts" id="toasts"></div>
+<div id="printRoot"></div>
