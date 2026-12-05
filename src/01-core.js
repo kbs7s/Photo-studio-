@@ -50,6 +50,7 @@ const ICONS = {
   distH: 'M4 3v18M20 3v18M10 7h4v10h-4z', distV: 'M3 4h18M3 20h18M7 10h10v4H7z', front: 'M9 9h11v11H9zM4 4h11v3M4 4v11h3', back: 'M4 4h11v11H4zM20 9v11H9v-3',
   tag: 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01', heart: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z', props: 'M4 6h16M4 12h16M4 18h10',
   wand: 'M15 4V2M15 10V8M11 6h2M17 6h2M3 21l12-12', calc: 'M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4', share: 'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5',
+  megaphone: 'M3 10v4h3l6 4V6L6 10zM16 9a3.5 3.5 0 0 1 0 6M18.5 6.5a7 7 0 0 1 0 11',
   grid: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18', file: 'M6 2h9l5 5v15H6zM14 2v6h6', play: 'M6 4l14 8-14 8z', restore: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5h.01'
 };
 function icon(n, cls = 'ic') { return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.square}"/></svg>`; }

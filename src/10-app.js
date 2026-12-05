@@ -46,7 +46,7 @@ const Backup = {
    ========================================================================== */
 const MODULES = [
   ['library', 'image', 'Photo Library', 'Organize, search, tag'], ['editor', 'sliders', 'Photo Editor', 'Adjust, crop, retouch'], ['studio', 'printer', 'Photo Printing', 'Layouts on any paper'],
-  ['passport', 'id', 'Passport Photo Studio', 'ID photos & sheets'], ['collage', 'collage', 'Collage Designer', 'Templates & freeform'], ['album', 'book', 'Album Creator', 'Multi-page albums'],
+  ['passport', 'id', 'Passport Photo Studio', 'ID photos & sheets'], ['posts', 'megaphone', 'Posts & Posters', 'Social posts, flyers'], ['tiles', 'grid', 'Poster on A4 sheets', 'Big posters, any size'], ['collage', 'collage', 'Collage Designer', 'Templates & freeform'], ['album', 'book', 'Album Creator', 'Multi-page albums'],
   ['calendar', 'calendar', 'Calendar Creator', 'Monthly & yearly'], ['cards', 'card', 'Greeting Cards', 'Birthday, wedding…'], ['products', 'layout', 'Custom Print Layout', 'Posters, strips, more'],
   ['templates', 'template', 'Templates Library', 'Reusable designs'], ['projects', 'folder', 'Recent Projects', 'Open saved work'], ['history', 'history', 'Print History', 'Past print jobs'], ['settings', 'settings', 'Settings', 'Language, theme, tools']
 ];
@@ -182,7 +182,7 @@ const SettingsView = {
    ========================================================================== */
 const App = {
   views: {}, cur: null,
-  NAV: [['Studio', [['dashboard', 'home', 'Dashboard'], ['import', 'upload', 'Import Photos'], ['library', 'image', 'Photo Library'], ['projects', 'folder', 'Recent Projects'], ['editor', 'sliders', 'Photo Editor']]], ['Print & design', [['studio', 'printer', 'Photo Printing'], ['passport', 'id', 'Passport Photo Studio'], ['collage', 'collage', 'Collage Designer'], ['album', 'book', 'Album Creator'], ['calendar', 'calendar', 'Calendar Creator'], ['cards', 'card', 'Greeting Cards'], ['products', 'layout', 'Custom Print Layout'], ['templates', 'template', 'Templates Library']]], ['More', [['history', 'history', 'Print History'], ['settings', 'settings', 'Settings']]]],
+  NAV: [['Studio', [['dashboard', 'home', 'Dashboard'], ['import', 'upload', 'Import Photos'], ['library', 'image', 'Photo Library'], ['projects', 'folder', 'Recent Projects'], ['editor', 'sliders', 'Photo Editor']]], ['Print & design', [['studio', 'printer', 'Photo Printing'], ['passport', 'id', 'Passport Photo Studio'], ['posts', 'megaphone', 'Posts & Posters'], ['tiles', 'grid', 'Poster on A4 sheets'], ['collage', 'collage', 'Collage Designer'], ['album', 'book', 'Album Creator'], ['calendar', 'calendar', 'Calendar Creator'], ['cards', 'card', 'Greeting Cards'], ['products', 'layout', 'Custom Print Layout'], ['templates', 'template', 'Templates Library']]], ['More', [['history', 'history', 'Print History'], ['settings', 'settings', 'Settings']]]],
   renderNav() { $('#sidebar').innerHTML = this.NAV.map(([sec, items]) => `<div class="nav-sec">${esc(t(sec))}</div>` + items.map(([id, ic, label]) => `<a data-nav="${id}" class="${this.cur === id ? 'active' : ''}">${icon(ic)}<span>${esc(t(label))}</span></a>`).join('')).join(''); $$('[data-nav]').forEach(a => a.onclick = () => { if (a.dataset.nav === 'import') { PhotoImporter.pickFiles(); document.body.classList.remove('navopen'); return; } this.go(a.dataset.nav); }); },
   async go(id, params) {
     const v = this.views[id]; if (!v) return; UI.closeCtx(); document.body.classList.remove('navopen', 'propsopen');
@@ -202,7 +202,7 @@ const App = {
     const ok = await Store.open(); await Settings.load();
     L.lang = await Store.kvGet('lang', (navigator.language || '').startsWith('ar') ? 'ar' : 'en'); L.apply(); this.applyTheme();
     await Photos.load(); await TemplateManager.load();
-    const views = [Dashboard, PhotoLibrary, ProjectsView, ImageEditor, Designer, PassportStudio, CollageView, AlbumView, CalendarView, CardsView, ProductsView, TemplatesView, HistoryView, SettingsView];
+    const views = [Dashboard, PhotoLibrary, ProjectsView, ImageEditor, Designer, PassportStudio, PostsView, PosterTiler, CollageView, AlbumView, CalendarView, CardsView, ProductsView, TemplatesView, HistoryView, SettingsView];
     for (const v of views) { const sec = h(`<section class="view" data-view="${v.id}"></section>`); $('#main').appendChild(sec); this.views[v.id] = v; v.init?.(sec); }
     this.renderNav();
     Bus.on('lang', () => { this.renderNav(); this.footer(); });
@@ -220,7 +220,7 @@ const App = {
     const net = () => { $('#netState').textContent = navigator.onLine ? '' : '● ' + t('offline'); }; addEventListener('online', net); addEventListener('offline', net); net();
     document.addEventListener('visibilitychange', () => { if (document.hidden && Designer.doc && !Designer.saved) Designer.save(true); });
     addEventListener('beforeunload', () => { if (Designer.doc && !Designer.saved) Designer.save(true); });
-    addEventListener('resize', debounce(() => { if (this.cur === 'passport') { PassportStudio.drawView(); PassportStudio.drawSheet(); } if (this.cur === 'editor') ImageEditor.draw(); }, 200));
+    addEventListener('resize', debounce(() => { if (this.cur === 'passport') { PassportStudio.drawView(); PassportStudio.drawSheet(); } if (this.cur === 'editor') ImageEditor.draw(); if (this.cur === 'tiles') PosterTiler.draw(); }, 200));
     if (!ok) UI.toast(t('IndexedDB is not available: data is kept only until the page is closed.'), 'bad', 8000);
     const last = await Store.kvGet('lastView', 'dashboard'); await this.go(this.views[last] ? last : 'dashboard');
     this.initPWA();

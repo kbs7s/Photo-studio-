@@ -99,10 +99,16 @@ const CanvasEngine = {
       else if (el.shape === 'heart') { const w = W, hh = H; ctx.moveTo(w / 2, hh * 0.92); ctx.bezierCurveTo(-w * 0.15, hh * 0.45, w * 0.1, -hh * 0.12, w / 2, hh * 0.25); ctx.bezierCurveTo(w * 0.9, -hh * 0.12, w * 1.15, hh * 0.45, w / 2, hh * 0.92); ctx.closePath(); }
       else if (el.shape === 'star') { for (let j = 0; j < 10; j++) { const r = j % 2 ? 0.4 : 1; const a = -Math.PI / 2 + j * Math.PI / 5; const px = W / 2 + Math.cos(a) * (W / 2 - i) * r, py = H / 2 + Math.sin(a) * (H / 2 - i) * r + H * 0.06; j ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); }
       else this.rrect(ctx, i, i, W - sw, H - sw, (el.radius || 0) * k);
-      if (el.shape !== 'line' && el.fill && el.fill !== 'none') { ctx.fillStyle = el.fill; ctx.fill(); }
+      if (el.shape !== 'line' && el.fill && el.fill !== 'none') { ctx.fillStyle = el.grad ? this.gradient(ctx, el, W, H) : el.fill; ctx.fill(); }
       if (sw > 0 || el.shape === 'line') { ctx.lineWidth = Math.max(sw, el.shape === 'line' ? Math.max(1, 0.3 * k) : 0); ctx.strokeStyle = el.stroke; ctx.stroke(); }
     } else if (el.type === 'calendar') { if (el.bg) { ctx.fillStyle = el.bg; ctx.fillRect(0, 0, W, H); } this.drawCalendar(ctx, el, k); }
     ctx.restore();
+  },
+  /** Linear gradient for shapes: from `fill` to `fill2` (empty = transparent) in direction `grad`. */
+  gradient(ctx, el, W, H) {
+    const d = { 'to-bottom': [0, 0, 0, H], 'to-top': [0, H, 0, 0], 'to-right': [0, 0, W, 0], 'to-left': [W, 0, 0, 0] }[el.grad] || [0, 0, 0, H];
+    const g = ctx.createLinearGradient(...d); const tr = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return 'rgba(0,0,0,0)'; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},0)`; };
+    g.addColorStop(0, el.fill); g.addColorStop(1, el.fill2 || tr(el.fill)); return g;
   },
   calLocale(el) { const lg = el.lang === 'auto' || !el.lang ? L.lang : el.lang; return lg === 'ar' ? 'ar-u-nu-latn' : lg; },
   drawCalendar(ctx, el, k) {

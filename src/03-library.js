@@ -121,6 +121,7 @@ const PhotoLibrary = {
       UI.ctx(e.clientX, e.clientY, p.deleted ? [{ label: t('Restore'), icon: 'restore', fn: () => this.bulk('restore') }, { label: t('Delete permanently'), icon: 'trash', fn: () => this.bulk('purge') }] : [
         { label: t('Open preview'), icon: 'eye', fn: () => this.preview(id) }, { label: t('Edit photo'), icon: 'sliders', fn: () => App.go('editor', { id }) },
         { label: t('Print'), icon: 'printer', fn: () => this.bulk('print') }, { label: t('Passport / ID photo'), icon: 'id', fn: () => App.go('passport', { id }) },
+        { label: t('Make a post / poster'), icon: 'megaphone', fn: () => App.go('posts', { ids: [...s.sel].filter(x => Photos.get(x)) }) }, { label: t('Poster on A4 sheets'), icon: 'grid', fn: () => App.go('tiles', { id }) }, { label: t('Split photo for Instagram'), icon: 'collage', fn: () => PhotoSplitter.open(id) },
         '-', { label: p.favorite ? t('Remove favorite') : t('Favorite'), icon: 'star', fn: () => this.bulk('fav') }, { label: t('Rename'), icon: 'text', fn: () => this.rename(id) },
         { label: t('Add to album'), icon: 'book', fn: () => this.bulk('album') }, '-', { label: t('Delete'), icon: 'trash', fn: () => this.bulk('trash') }]);
     });
