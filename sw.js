@@ -1,6 +1,6 @@
 // Photo Studio service worker: makes the app work fully offline after the first visit.
 // build.py rewrites VERSION from a hash of the shipped files, so every release gets a fresh cache.
-const VERSION = '9176e233ada2';
+const VERSION = '08e03d42cfe0';
 const CACHE = 'photo-studio-' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 

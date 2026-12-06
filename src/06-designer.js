@@ -88,7 +88,7 @@ const Designer = {
   },
   status() {
     if (App.cur !== 'studio' || !this.doc) return; const d = this.doc;
-    const low = this.els().filter(e => e.type === 'image' && e.photo && (CanvasEngine.effDpi(e, Photos.get(e.photo)) || 999) < Settings.v.warnDpi).length;
+    const low = this.els().filter(e => e.type === 'image' && e.photo && (CanvasEngine.effDpi(e, Photos.get(e.photo)) || 999) < this.warnDpi()).length;
     UI.status(`${DocModel.paperLabel(d.paper)} · ${t(d.paper.orientation === 'landscape' ? 'Landscape' : 'Portrait')} · ${t('Page')} ${this.pageIdx + 1}/${d.pages.length} · ${this.els().length} ${t('items')}${low ? ' · ⚠ ' + t('{n} low-resolution photos', { n: low }) : ''}`);
     $('#statusRight').textContent = `${d.paper.dpi} DPI`;
   },
@@ -150,7 +150,7 @@ const Designer = {
         const img = h(`<img alt="" draggable="false" style="left:${(g.cx - g.uw / 2) * z}px;top:${(g.cy - g.uh / 2) * z}px;width:${g.uw * z}px;height:${g.uh * z}px;transform:rotate(${e.imgRot || 0}deg)${e.flipH ? ' scaleX(-1)' : ''}">`);
         img.src = Img.thumb(rec); if (g.uw * z > 300) Img.preview(rec.id).then(u => { img.src = u; }).catch(() => { });
         clip.appendChild(img);
-        const dpi = CanvasEngine.effDpi(e, rec); if (e.id !== '__bg' && dpi < Settings.v.warnDpi) d.appendChild(h(`<span class="lowres ${dpi >= 150 ? 'mid' : ''}" title="${esc(t('Effective resolution at this print size'))}">${dpi} DPI</span>`));
+        const dpi = CanvasEngine.effDpi(e, rec); if (e.id !== '__bg' && dpi < this.warnDpi()) d.appendChild(h(`<span class="lowres ${dpi >= 150 ? 'mid' : ''}" title="${esc(t('Effective resolution at this print size'))}">${dpi} DPI</span>`));
       } else clip.appendChild(h(`<div class="ph-empty">${icon('image')}<br>${esc(t('Drop photo'))}</div>`));
       d.appendChild(clip);
       if (e.caption) { const ch = CanvasEngine.capH(e); d.appendChild(h(`<div class="cap" style="bottom:${(e.border || 0) * z}px;height:${ch * z}px;line-height:${ch * z}px;font-size:${e.capSize * PT_MM * z}px;color:${esc(e.capColor)};background:${esc(e.capBg || 'transparent')};margin:0 ${(e.border || 0) * z}px" dir="auto">${esc(e.caption)}</div>`)); }
@@ -319,6 +319,8 @@ const Designer = {
       { label: t('Save as copy'), icon: 'copy', fn: async () => { await this.save(true); const c = ProjectManager.duplicateDoc(this.doc); await ProjectManager.save(c); await this.open(c); UI.toast(t('Copy created'), 'ok'); } },
       { label: t('Save as template'), icon: 'template', fn: () => TemplateManager.saveFromDoc(this.doc) },
       { label: t('Export project file (.json)'), icon: 'download', fn: () => ProjectManager.exportDoc(this.doc) },
+      { label: t('Resize design…'), icon: 'fit', fn: () => this.resizeDialog() },
+      { label: t('Print as large poster (several sheets)'), icon: 'grid', fn: () => PosterTiler.fromDesign(this.doc, this.pageIdx) },
       { label: t('Print calibration page'), icon: 'printer', fn: () => PrintEngine.dialog(PrintEngine.calibrationDoc()) }
     ]);
   },
@@ -327,9 +329,35 @@ const Designer = {
     await UI.modal({ title: t('Export PDF'), body: `<div class="form"><label>${esc(t('Pages'))}</label><select data-k="which">${UI.selectOptions([['all', t('All pages')], ['current', t('Current page')], ['range', t('Page range')]], 'all')}</select><label>${esc(t('Page range'))}</label><input type="text" data-k="range" placeholder="1-3,5"><label>${esc(t('Resolution'))}</label><select data-k="dpi">${UI.selectOptions([[150, '150 DPI'], [200, '200 DPI'], [300, '300 DPI'], [600, '600 DPI']], this.doc.paper.dpi)}</select><label>${esc(t('JPEG quality'))}</label><select data-k="quality">${UI.selectOptions([[0.85, t('Good (smaller file)')], [0.93, t('High')], [0.98, t('Maximum')]], 0.93)}</select></div><p class="small muted">${esc(t('The PDF is created on this device without any online service. Pages are exactly {w} × {h} mm. Print it at 100% / Actual size.', { w: round(this.doc.paper.w, 1), h: round(this.doc.paper.h, 1) }))}</p>`, buttons: [{ label: t('Cancel') }, { label: t('Export PDF'), cls: 'primary', onClick: b => { o = {}; $$('[data-k]', b).forEach(i => o[i.dataset.k] = i.value); } }] });
     if (o) PrintEngine.pdf(this.doc, { ...o, current: this.pageIdx, out: 'same', scaling: 'actual' });
   },
+  /** Social media posts are shown on screens at their pixel size, so only warn below their own 150 DPI. */
+  warnDpi() { return this.doc?.meta?.px ? Math.min(Settings.v.warnDpi, PX_DPI - 1) : Settings.v.warnDpi; },
+  /** Scale every element to a new page size (e.g. turn a square post into a story or an A4 flyer). */
+  async resizeDialog() {
+    const d = this.doc; let o = null; const opts = [...PostMaker.SIZES.map(z => ['s:' + z[0], PostMaker.sizeLabel(z)]), ...PAPERS.filter(p => p.id !== 'custom').map(p => ['p:' + p.id, t(p.label)]), ['custom', t('Custom')]];
+    await UI.modal({ title: t('Resize design'), body: `<div class="form"><label>${esc(t('New size'))}</label><select data-k="size">${UI.selectOptions(opts, 's:story')}</select><label>${esc(t('Custom size'))}</label><div class="row"><input type="number" data-k="w" value="${round(d.paper.w, 1)}" step="0.1" style="width:90px"> × <input type="number" data-k="h" value="${round(d.paper.h, 1)}" step="0.1" style="width:90px"> mm</div><label>${esc(t('Orientation'))}</label><select data-k="orient">${UI.selectOptions([['portrait', t('Portrait')], ['landscape', t('Landscape')]], d.paper.w > d.paper.h ? 'landscape' : 'portrait')}</select><label>${esc(t('Copy'))}</label><label class="chk"><input type="checkbox" data-k="copy" checked> ${esc(t('Create a resized copy (keep the original)'))}</label></div><p class="small muted">${esc(t('Positions and sizes are scaled to the new page; text sizes follow the smaller side. Photos keep filling their frames. Check the layout afterwards.'))}</p>`, buttons: [{ label: t('Cancel') }, { label: t('Resize'), cls: 'primary', onClick: b => { o = {}; $$('[data-k]', b).forEach(i => o[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value); } }] });
+    if (!o) return;
+    let W, H, preset = 'custom', px = null;
+    if (o.size.startsWith('s:')) { const z = PostMaker.size(o.size.slice(2)); [W, H] = PostMaker.mm(z); if (z[4] === 'px') px = [z[2], z[3]]; }
+    else if (o.size.startsWith('p:')) { const pp = paperById(o.size.slice(2)); preset = pp.id; W = pp.w; H = pp.h; if ((o.orient === 'landscape') !== (W > H)) [W, H] = [H, W]; }
+    else { W = +o.w; H = +o.h; if (!(W > 1 && H > 1)) return; }
+    if (o.copy) await this.save(true);
+    const nd = o.copy ? ProjectManager.duplicateDoc(d) : d; if (!o.copy) this.snap();
+    const sx = W / nd.paper.w, sy = H / nd.paper.h, sm = Math.min(sx, sy);
+    nd.pages.forEach(pg => pg.elements.forEach(e => {
+      const keep = e.type === 'shape' && ['ellipse', 'star', 'heart'].includes(e.shape); const cx = (e.x + e.w / 2) * sx, cy = (e.y + e.h / 2) * sy;
+      const w = keep ? e.w * sm : e.w * sx, hh = keep ? e.h * sm : e.h * sy; e.x = round(cx - w / 2, 2); e.y = round(cy - hh / 2, 2); e.w = round(w, 2); e.h = round(hh, 2);
+      if (e.type === 'text') e.size = Math.max(4, Math.round(e.size * sm));
+      if (e.type === 'image') { e.border = round((e.border || 0) * sm, 2); e.radius = round((e.radius || 0) * sm, 2); if (e.capSize) e.capSize = Math.max(4, Math.round(e.capSize * sm)); }
+      if (e.type === 'shape') { e.strokeW = round((e.strokeW || 0) * sm, 2); e.radius = round((e.radius || 0) * sm, 2); }
+    }));
+    nd.paper.preset = preset; nd.paper.w = round(W, 4); nd.paper.h = round(H, 4); nd.paper.orientation = W > H ? 'landscape' : 'portrait';
+    if (px) { nd.meta.px = px; nd.paper.dpi = PX_DPI; } else delete nd.meta.px;
+    if (o.copy) { nd.name = d.name.replace(/ · .*$/, '') + ' · ' + round(W, 1) + '×' + round(H, 1); await ProjectManager.save(nd); await this.open(nd); UI.toast(t('Resized copy created'), 'ok'); }
+    else { this.renderAll(); this.fitZoom(); this.changed(); }
+  },
   async imageDialog() {
-    let o = null;
-    await UI.modal({ title: t('Export page as image'), body: `<div class="form"><label>${esc(t('Format'))}</label><select data-k="fmt">${UI.selectOptions([['jpeg', 'JPEG'], ['png', 'PNG'], ['webp', 'WEBP']], 'jpeg')}</select><label>${esc(t('Resolution'))}</label><select data-k="dpi">${UI.selectOptions([[150, '150 DPI'], [200, '200 DPI'], [300, '300 DPI'], [600, '600 DPI']], this.doc.paper.dpi)}</select></div><p class="small muted">${esc(t('Exports page {n}. DPI is written into the file so other programs print it at the right size.', { n: this.pageIdx + 1 }))}</p>`, buttons: [{ label: t('Cancel') }, { label: t('Export'), cls: 'primary', onClick: b => { o = {}; $$('[data-k]', b).forEach(i => o[i.dataset.k] = i.value); } }] });
+    let o = null; const px = this.doc.meta.px;
+    await UI.modal({ title: t('Export page as image'), onOpen: b => { const sel = $('[data-k="dpi"]', b), out = $('[data-pxinfo]', b); const upd = () => { const k = +sel.value / MM_PER_IN; out.textContent = `${t('Image size')}: ${Math.round(this.doc.paper.w * k)} × ${Math.round(this.doc.paper.h * k)} px`; }; sel.addEventListener('change', upd); upd(); }, body: `<div class="form"><label>${esc(t('Format'))}</label><select data-k="fmt">${UI.selectOptions([['jpeg', 'JPEG'], ['png', 'PNG'], ['webp', 'WEBP']], 'jpeg')}</select><label>${esc(t('Resolution'))}</label><select data-k="dpi">${UI.selectOptions([[150, '150 DPI'], [200, '200 DPI'], [300, '300 DPI'], [600, '600 DPI']], this.doc.paper.dpi)}</select></div><p class="small"><b data-pxinfo></b>${px ? ` · ${esc(t('social media size: use 150 DPI'))}` : ''}</p><p class="small muted">${esc(t('Exports page {n}. DPI is written into the file so other programs print it at the right size.', { n: this.pageIdx + 1 }))}</p>`, buttons: [{ label: t('Cancel') }, { label: t('Export'), cls: 'primary', onClick: b => { o = {}; $$('[data-k]', b).forEach(i => o[i.dataset.k] = i.value); } }] });
     if (o) PrintEngine.exportImage(this.doc, this.pageIdx, o.fmt, +o.dpi);
   },
   /* ---------- auto layout ---------- */
@@ -474,7 +502,7 @@ const Designer = {
       <div class="pf"><label>${esc(t('Rotation'))}</label><div class="row"><input type="number" step="1" data-p="rot" value="${e.rot || 0}" style="width:70px">° <button class="btn sm" data-q="rot">${icon('rotate')}90°</button></div></div>
       <div class="slider-row"><label>${esc(t('Opacity'))}</label><input type="range" min="0.05" max="1" step="0.05" data-p="opacity" value="${e.opacity ?? 1}"><output>${e.opacity ?? 1}</output></div>`;
     if (e.type === 'image') {
-      const dpi = rec ? CanvasEngine.effDpi(e, rec) : null; const cls = dpi == null ? '' : dpi < 150 ? 'bad' : dpi < Settings.v.warnDpi ? 'warn' : 'ok';
+      const dpi = rec ? CanvasEngine.effDpi(e, rec) : null; const cls = dpi == null ? '' : dpi < Math.min(150, this.warnDpi()) ? 'bad' : dpi < this.warnDpi() ? 'warn' : 'ok';
       html += `<h4>${esc(t('Photo'))}</h4>
         <div class="row">${rec ? `<img src="${Img.thumb(rec)}" style="width:56px;height:56px;object-fit:cover;border-radius:6px">` : ''}<div class="col" style="gap:4px;min-width:0;flex:1"><span class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${rec ? esc(rec.name) : esc(t('Empty frame'))}</span>${rec ? `<span class="small muted">${rec.width}×${rec.height} px</span>` : ''}${dpi != null ? `<span class="badge ${cls}">${dpi} DPI ${dpi < 150 ? esc(t('low – may look blurry')) : dpi < Settings.v.warnDpi ? esc(t('acceptable')) : esc(t('good'))}</span>` : ''}</div></div>
         <div class="row" style="margin-top:6px"><button class="btn sm" data-x="replace">${esc(t('Replace'))}</button>${rec ? `<button class="btn sm" data-x="edit">${icon('sliders')}${esc(t('Edit'))}</button><button class="btn sm" data-x="pan">${icon('fit')}${esc(t('Reposition'))}</button>` : ''}</div>
@@ -502,6 +530,8 @@ const Designer = {
     } else if (e.type === 'shape') {
       html += `<h4>${esc(t('Shape'))}</h4><div class="pf"><label>${esc(t('Type'))}</label><select data-p="shape">${UI.selectOptions([['rect', t('Rectangle')], ['ellipse', t('Ellipse')], ['line', t('Line')], ['heart', t('Heart')], ['star', t('Star')]], e.shape)}</select></div>
         <div class="pf"><label>${esc(t('Fill'))}</label><div class="row"><input type="color" data-p="fill" value="${e.fill && e.fill !== 'none' ? e.fill : '#ffffff'}"><button class="btn sm" data-x="nofill">${esc(t('None'))}</button></div></div>
+        <div class="pf"><label>${esc(t('Gradient'))}</label><select data-p="grad">${UI.selectOptions([['', t('None')], ['to-bottom', t('Top to bottom')], ['to-top', t('Bottom to top')], ['to-right', t('Left to right')], ['to-left', t('Right to left')]], e.grad || '')}</select></div>
+        ${e.grad ? `<div class="pf"><label>${esc(t('Second colour'))}</label><div class="row"><input type="color" data-p="fill2" value="${e.fill2 || '#ffffff'}"><button class="btn sm" data-x="nofill2">${esc(t('Transparent'))}</button></div></div>` : ''}
         <div class="pf"><label>${esc(t('Outline'))}</label><div class="row"><input type="number" step="0.1" min="0" data-p="strokeW" value="${e.strokeW || 0}" style="width:64px"> mm <input type="color" data-p="stroke" value="${e.stroke}"></div></div>
         <div class="pf"><label>${esc(t('Corner radius'))}</label><div class="row"><input type="number" step="0.5" min="0" data-p="radius" value="${e.radius || 0}" style="width:64px"> mm</div></div>`;
     } else if (e.type === 'calendar') {
@@ -517,12 +547,12 @@ const Designer = {
     }
     html += `<div class="row" style="margin-top:14px"><button class="btn sm" data-q="dup">${icon('copy')}${esc(t('Duplicate'))}</button><button class="btn sm" data-q="lock">${icon(e.locked ? 'unlock' : 'lock')}${esc(e.locked ? t('Unlock') : t('Lock'))}</button><button class="btn sm" data-q="front">${icon('front')}</button><button class="btn sm" data-q="back">${icon('back')}</button><button class="btn sm danger" data-q="del">${icon('trash')}${esc(t('Delete'))}</button></div>`;
     box.innerHTML = html;
-    this.bindFields(box, () => this.selEls().slice(0, 1), { rerender: ['fit', 'shape', 'month'] });
+    this.bindFields(box, () => this.selEls().slice(0, 1), { rerender: ['fit', 'shape', 'month', 'grad'] });
     $$('[data-q]', box).forEach(b => b.onclick = () => { this.action(b.dataset.q); this.renderProps(); });
     const X = {
       replace: () => this.replacePhoto(e), edit: () => App.go('editor', { id: e.photo }), pan: () => { this.panId = e.id; this.renderCanvas(); UI.toast(t('Drag the photo inside its frame. Double-click or click outside to finish.')); },
       irot: () => { this.snap(); e.imgRot = ((e.imgRot || 0) + 90) % 360; this.changed(); }, flip: () => { this.snap(); e.flipH = !e.flipH; this.changed(); },
-      nobg: () => { this.snap(); e.bg = ''; this.changed(); }, nofill: () => { this.snap(); e.fill = 'none'; this.changed(); }
+      nobg: () => { this.snap(); e.bg = ''; this.changed(); }, nofill: () => { this.snap(); e.fill = 'none'; this.changed(); }, nofill2: () => { this.snap(); e.fill2 = ''; this.changed(); }
     };
     $$('[data-x]', box).forEach(b => { if (b.tagName === 'SELECT') return; b.onclick = () => X[b.dataset.x]?.(); });
     const sz = $('[data-x="size"]', box); if (sz) sz.onchange = () => { if (!sz.value) return; this.snap(); let [w, hh] = sz.value.split('x').map(Number); if (e.w > e.h !== w > hh) [w, hh] = [hh, w]; const cx = e.x + e.w / 2, cy = e.y + e.h / 2; e.w = w; e.h = hh; e.x = round(cx - w / 2, 2); e.y = round(cy - hh / 2, 2); this.changed(); };
